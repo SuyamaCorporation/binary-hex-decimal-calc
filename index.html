@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2進数・16進数・10進数 相互変換</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 min-h-screen text-white">
+<div class="max-w-2xl mx-auto px-4 py-8">
+  <header class="text-center mb-8">
+    <h1 class="text-3xl font-bold text-green-400">🔢 進数変換 &amp; ビット演算</h1>
+    <p class="text-gray-400 mt-2">2進数・8進数・10進数・16進数の相互変換</p>
+  </header>
+
+  <!-- 変換エリア -->
+  <div class="bg-gray-800 rounded-2xl p-6 mb-6" role="region" aria-label="進数変換">
+    <h2 class="text-lg font-semibold text-green-300 mb-4">⇄ 進数変換</h2>
+    <div class="space-y-4">
+      <div class="flex items-center gap-3">
+        <label class="w-24 text-sm text-gray-400 font-mono text-right" for="input-dec">10進数</label>
+        <input id="input-dec" type="text" placeholder="例: 255"
+          class="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 font-mono text-white focus:outline-none focus:ring-2 focus:ring-green-500 text-lg"
+          aria-label="10進数入力" oninput="convertFrom('dec')">
+        <span class="text-gray-500 text-sm w-12">DEC</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="w-24 text-sm text-gray-400 font-mono text-right" for="input-bin">2進数</label>
+        <input id="input-bin" type="text" placeholder="例: 11111111"
+          class="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 font-mono text-white focus:outline-none focus:ring-2 focus:ring-green-500 text-lg"
+          aria-label="2進数入力" oninput="convertFrom('bin')">
+        <span class="text-gray-500 text-sm w-12">BIN</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="w-24 text-sm text-gray-400 font-mono text-right" for="input-oct">8進数</label>
+        <input id="input-oct" type="text" placeholder="例: 377"
+          class="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 font-mono text-white focus:outline-none focus:ring-2 focus:ring-green-500 text-lg"
+          aria-label="8進数入力" oninput="convertFrom('oct')">
+        <span class="text-gray-500 text-sm w-12">OCT</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <label class="w-24 text-sm text-gray-400 font-mono text-right" for="input-hex">16進数</label>
+        <input id="input-hex" type="text" placeholder="例: FF"
+          class="flex-1 bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 font-mono text-white focus:outline-none focus:ring-2 focus:ring-green-500 text-lg"
+          aria-label="16進数入力" oninput="convertFrom('hex')">
+        <span class="text-gray-500 text-sm w-12">HEX</span>
+      </div>
+    </div>
+
+    <!-- ビット表示 -->
+    <div class="mt-4 pt-4 border-t border-gray-700">
+      <div class="text-xs text-gray-400 mb-2">32bitビット表示</div>
+      <div id="bit-display" class="flex flex-wrap gap-1 font-mono text-xs justify-center"></div>
+    </div>
+  </div>
+
+  <!-- ビット演算 -->
+  <div class="bg-gray-800 rounded-2xl p-6" role="region" aria-label="ビット演算">
+    <h2 class="text-lg font-semibold text-green-300 mb-4">⚙️ ビット演算</h2>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1" for="bitop-a">値A (10進数)</label>
+        <input id="bitop-a" type="number" placeholder="12"
+          class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+          aria-label="ビット演算値A" oninput="calcBitOps()">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1" for="bitop-b">値B (10進数)</label>
+        <input id="bitop-b" type="number" placeholder="10"
+          class="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 font-mono text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+          aria-label="ビット演算値B" oninput="calcBitOps()">
+      </div>
+    </div>
+    <div id="bitop-results" class="space-y-2 text-sm font-mono"></div>
+
+    <!-- シフト演算 -->
+    <div class="mt-4 pt-4 border-t border-gray-700">
+      <div class="text-xs text-gray-400 mb-2">シフト演算 (値A)</div>
+      <div class="flex gap-2 items-center">
+        <label class="text-xs text-gray-400" for="shift-n">シフト量:</label>
+        <input id="shift-n" type="number" min="0" max="31" value="1"
+          class="w-16 bg-gray-700 border border-gray-600 rounded px-2 py-1 font-mono text-white focus:outline-none text-sm"
+          aria-label="シフト量" oninput="calcBitOps()">
+      </div>
+      <div id="shift-results" class="space-y-2 text-sm font-mono mt-2"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const INT32_MIN = -2147483648, INT32_MAX = 2147483647;
+
+function clamp32(n) {
+  if (n > INT32_MAX) n = INT32_MAX;
+  if (n < INT32_MIN) n = INT32_MIN;
+  return n;
+}
+
+function updateAll(val, skip) {
+  if (skip !== "dec") document.getElementById("input-dec").value = val === null ? "" : val.toString(10);
+  if (skip !== "bin") document.getElementById("input-bin").value = val === null ? "" : (val >>> 0).toString(2);
+  if (skip !== "oct") document.getElementById("input-oct").value = val === null ? "" : (val >>> 0).toString(8);
+  if (skip !== "hex") document.getElementById("input-hex").value = val === null ? "" : (val >>> 0).toString(16).toUpperCase();
+  updateBitDisplay(val);
+}
+
+function updateBitDisplay(val) {
+  const el = document.getElementById("bit-display");
+  if (val === null) { el.innerHTML = ""; return; }
+  const bits = ((val >>> 0) >>> 0).toString(2).padStart(32, "0");
+  el.innerHTML = bits.split("").map((b, i) => {
+    const groupClass = Math.floor(i / 4) % 2 === 0 ? "text-green-400" : "text-blue-400";
+    return `<span class="${groupClass} ${b === "1" ? "font-bold" : "opacity-40"}">${b}</span>${(i+1)%8===0 && i<31 ? '<span class="text-gray-600">│</span>' : ""}`;
+  }).join("");
+}
+
+function convertFrom(src) {
+  let raw = document.getElementById("input-" + src).value.trim();
+  if (!raw) { updateAll(null, src); return; }
+  let val;
+  try {
+    if (src === "dec") val = parseInt(raw, 10);
+    else if (src === "bin") val = parseInt(raw, 2);
+    else if (src === "oct") val = parseInt(raw, 8);
+    else if (src === "hex") val = parseInt(raw, 16);
+    if (isNaN(val)) { clearErrors(src); return; }
+    val = clamp32(val);
+    updateAll(val, src);
+  } catch(e) {}
+}
+
+function clearErrors(src) {
+  ["dec","bin","oct","hex"].filter(f=>f!==src).forEach(f => {
+    document.getElementById("input-"+f).value = "";
+  });
+  updateBitDisplay(null);
+}
+
+function row(label, val, color) {
+  const hex = (val>>>0).toString(16).toUpperCase().padStart(8,"0");
+  const bin = (val>>>0).toString(2).padStart(16,"0").replace(/(.{4})/g,"$1 ").trim();
+  return `<div class="flex items-center gap-2 bg-gray-700 rounded-lg px-3 py-2">
+    <span class="w-24 text-gray-400">${label}</span>
+    <span class="${color} font-bold flex-1">${val}</span>
+    <span class="text-gray-400 text-xs">0x${hex}</span>
+  </div>`;
+}
+
+function calcBitOps() {
+  const a = parseInt(document.getElementById("bitop-a").value)||0;
+  const b = parseInt(document.getElementById("bitop-b").value)||0;
+  const n = parseInt(document.getElementById("shift-n").value)||1;
+  const ops = [
+    { label: `A AND B`, val: (a&b), color:"text-yellow-400" },
+    { label: `A OR B`,  val: (a|b), color:"text-blue-400" },
+    { label: `A XOR B`, val: (a^b), color:"text-purple-400" },
+    { label: `NOT A`,   val: (~a),  color:"text-red-400" },
+  ];
+  document.getElementById("bitop-results").innerHTML = ops.map(o => row(o.label, o.val, o.color)).join("");
+  const shifts = [
+    { label: `A << ${n}`,  val: (a<<n), color:"text-teal-400" },
+    { label: `A >> ${n}`,  val: (a>>n), color:"text-orange-400" },
+    { label: `A >>> ${n}`, val: (a>>>n), color:"text-pink-400" },
+  ];
+  document.getElementById("shift-results").innerHTML = shifts.map(o => row(o.label, o.val, o.color)).join("");
+}
+
+calcBitOps();
+updateAll(255, null);
+</script>
+</body>
+</html>
